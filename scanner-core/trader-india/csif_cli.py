@@ -8,7 +8,8 @@ from pathlib import Path
 
 from csif.engine import parse_bars, scan
 from csif.backtest import run_backtest
-from csif.paper import open_paper_position
+from csif.agents import AgentPolicy, run_multi_agent_scan
+from csif.visualizer import render_chart_html
 
 
 def load_csv(path: Path):
@@ -33,12 +34,20 @@ def main(argv=None):
     parser.add_argument("--paper-open-first-signal", action="store_true",
                         help="Explicitly open the first qualified signal in the local paper ledger")
     parser.add_argument("--paper-ledger", default="trader/csif-paper-ledger.json")
+    parser.add_argument("--multi-agent", action="store_true",
+                        help="Run Scout/Cartographer/Hunter/Analyst/Guardian/Executioner/Chronicler")
+    parser.add_argument("--paper-journal", help="Optional JSONL audit journal for multi-agent decisions")
+    parser.add_argument("--chart-output", help="Optional self-contained HTML chart with CRT/FVG/Supply-Demand zones (single CSV scan only)")
+    parser.add_argument("--daily-realized-pnl", type=float, default=0.0,
+                        help="Today's already-realized P&L, used by the multi-agent daily-loss guard")
     args = parser.parse_args(argv)
 
     if args.csv and not args.symbol:
         parser.error("--symbol is required when --csv is used")
-    if args.data_dir and args.paper_open_first_signal:
-        parser.error("Paper-open is supported only for one explicit --csv signal")
+    if args.data_dir and (args.paper_open_first_signal or args.chart_output):
+        parser.error("--paper-open-first-signal and --chart-output require one explicit --csv")
+    if args.action == "backtest" and (args.multi_agent or args.paper_open_first_signal or args.chart_output):
+        parser.error("Multi-agent, paper-open and chart output are scan-only options")
     modes = ("intraday", "swing") if args.mode == "both" else (args.mode,)
     paths = [Path(args.csv)] if args.csv else sorted(Path(args.data_dir).glob("*.csv"))
     if not paths:
@@ -52,17 +61,29 @@ def main(argv=None):
                 initial_capital=args.capital, risk_pct=args.risk_pct,
                 fee_bps=args.fee_bps, slippage_bps=args.slippage_bps, modes=modes)
         else:
-            result = {"strategy": "CSIF CRT-SMC-ICT Fusion", "mode": list(modes),
-                      "symbol": symbol, "exchange": args.exchange,
-                      "source_file": str(path), "bar_count": len(bars),
-                      "signals": scan(bars, symbol, args.exchange, modes)}
-        if args.paper_open_first_signal:
-            if args.action != "scan":
-                parser.error("--paper-open-first-signal can only be used with --action scan")
-            if not result["signals"]:
-                parser.error("No qualified signal is available to open in the paper ledger")
-            result["paper_position"] = open_paper_position(
-                args.paper_ledger, result["signals"][0], args.capital, args.risk_pct)
+            if args.multi_agent or args.paper_open_first_signal:
+                result = run_multi_agent_scan(
+                    bars, symbol, args.exchange, modes,
+                    policy=AgentPolicy(risk_per_trade_pct=args.risk_pct),
+                    capital=args.capital,
+                    daily_realized_pnl=args.daily_realized_pnl,
+                    execute_paper=args.paper_open_first_signal,
+                    paper_ledger=args.paper_ledger,
+                    journal_path=args.paper_journal,
+                )
+                result["source_file"] = str(path)
+                result["bar_count"] = len(bars)
+            else:
+                result = {"strategy": "CSIF CRT-SMC-ICT Fusion", "mode": list(modes),
+                          "symbol": symbol, "exchange": args.exchange,
+                          "source_file": str(path), "bar_count": len(bars),
+                          "signals": scan(bars, symbol, args.exchange, modes)}
+            if args.chart_output:
+                chart_signals = ( [item["signal"] for item in result["results"]]
+                                  if "results" in result else result["signals"] )
+                result["chart_output"] = render_chart_html(
+                    bars, chart_signals, args.chart_output,
+                    title=f"CSIF · {args.exchange}:{symbol}")
         results.append(result)
 
     payload = results[0] if args.csv else {"exchange": args.exchange, "action": args.action,
