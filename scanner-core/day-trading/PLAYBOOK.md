@@ -1,4 +1,4 @@
-# Scanner 5.0 Day Trading Playbook
+# Algos 5.0 Day Trading Playbook
 
 Use this checklist with the `day-trading` skill. A blank or unverified item
 means the trade is not ready.
