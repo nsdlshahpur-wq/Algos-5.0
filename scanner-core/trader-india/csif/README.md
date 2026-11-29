@@ -31,6 +31,32 @@ scanner is untouched. Initial execution mode is paper-only.
 - Universe: validated NSE/BSE cash-equity symbols. Exclude suspended,
   stale-feed, SME/illiquid and invalid symbols from production scans.
 
+## Multi-agent workflow and chart output
+
+A deterministic QUANT PILOT-inspired orchestration layer is available in
+`csif/agents.py`. It runs Scout, Cartographer, Hunter, Analyst, Guardian,
+Executioner and Chronicler roles. In this first NSE/BSE adaptation, all
+agents are deterministic and auditable; there is no external LLM dependency.
+Guardian is a hard gate. Executioner can only write to the local PAPER_ONLY
+ledger and is disabled unless explicitly requested.
+
+The optional `csif/visualizer.py` renderer creates a self-contained HTML
+candlestick chart with CRT range, FVG and Supply/Demand rectangles plus Entry,
+Stop and Target levels.
+
+CLI examples (from `scanner-core/trader-india`):
+
+    python csif_cli.py --csv data/RELIANCE-5m.csv --symbol RELIANCE --exchange NSE --mode both --action scan --multi-agent --paper-journal output/csif-agent-journal.jsonl --output output/csif-agent-report.json
+
+    python csif_cli.py --csv data/RELIANCE-5m.csv --symbol RELIANCE --exchange NSE --mode intraday --action scan --multi-agent --chart-output output/reliance-csif-chart.html --output output/reliance-csif-agent-report.json
+
+    python csif_cli.py --csv data/RELIANCE-5m.csv --symbol RELIANCE --exchange NSE --mode intraday --action scan --paper-open-first-signal --paper-ledger output/csif-paper-ledger.json --paper-journal output/csif-agent-journal.jsonl
+
+The last command requests a paper position, but only after Guardian approval.
+It does not submit any live order. Supply today's realized P&L with
+`--daily-realized-pnl` so the daily loss gate includes trades opened outside
+this local session.
+
 ## Python interface
 
 Run from the scanner-core directory with trader-india on PYTHONPATH:
