@@ -1,7 +1,7 @@
 ---
 name: day-trading
 description: >-
-  Day Trading Workflow Orchestrator for Scanner 5.0. Coordinates market
+  Day Trading Workflow Orchestrator for Algos 5.0. Coordinates market
   selection, pre-market preparation, US and India scanners, catalyst review,
   completed-candle entry confirmation, stop and target planning, historical
   replay, position sizing, risk checks, alerts, paper tracking and broker
@@ -15,7 +15,7 @@ argument-hint: "[US|NSE|BSE] [pre-market|scan|review SYMBOL|manage SYMBOL|end-of
 
 # day-trading
 
-This is the top-level workflow for Scanner 5.0. It coordinates the existing
+This is the top-level workflow for Algos 5.0. It coordinates the existing
 skills; it does not replace their tested scanners, planners, risk checks or
 broker controls. The user's market, broker, account mode and risk limits must
 be known before a trade is prepared.
