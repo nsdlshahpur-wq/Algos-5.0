@@ -27,6 +27,22 @@ class AgentPolicy:
     min_reward_risk: float = 2.0
     min_score: int = 80
 
+    def __post_init__(self) -> None:
+        if not 0 < self.risk_per_trade_pct <= 1:
+            raise ValueError("risk_per_trade_pct must be >0 and <=1%")
+        if not 0 < self.max_notional_pct <= 20:
+            raise ValueError("max_notional_pct must be >0 and <=20%")
+        if not 0 < self.max_total_open_risk_pct <= 1:
+            raise ValueError("max_total_open_risk_pct must be >0 and <=1%")
+        if not 0 < self.daily_loss_limit_pct <= 1:
+            raise ValueError("daily_loss_limit_pct must be >0 and <=1%")
+        if not 1 <= self.max_open_positions <= 2:
+            raise ValueError("max_open_positions must be 1 or 2")
+        if self.min_reward_risk < 2:
+            raise ValueError("min_reward_risk cannot be below 1:2")
+        if not 80 <= self.min_score <= 100:
+            raise ValueError("min_score must be between 80 and 100")
+
 
 def _event(name: str, status: str, detail: str, **data: Any) -> dict[str, Any]:
     return {"agent": name, "status": status, "detail": detail, **data}
