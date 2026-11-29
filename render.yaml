@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: scanner-5-market-dashboard
+    name: algos-5-market-dashboard
     runtime: python
     rootDir: scanner-core/trader-india/web-dashboard
     buildCommand: pip install -r requirements.txt
