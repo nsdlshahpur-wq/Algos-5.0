@@ -1,13 +1,13 @@
 {
   "name": "scanner-core",
-  "description": "Scanner 5.0 market analysis and Day Trading workflow: scan US, NSE and BSE markets, review catalysts, confirm entries, plan exits, simulate setups, size positions, enforce risk limits, monitor alerts and prepare user-confirmed broker tickets.",
+  "description": "Algos 5.0 market analysis and Day Trading workflow: scan US, NSE and BSE markets, review catalysts, confirm entries, plan exits, simulate setups, size positions, enforce risk limits, monitor alerts and prepare user-confirmed broker tickets.",
   "version": "5.0.0",
   "author": {
     "name": "Jake Schincariol",
     "url": "https://opusjake.ai"
   },
-  "homepage": "https://github.com/nsdlshahpur-wq/Scanner-5.0",
-  "repository": "https://github.com/nsdlshahpur-wq/Scanner-5.0",
+  "homepage": "https://github.com/nsdlshahpur-wq/Algos-5.0",
+  "repository": "https://github.com/nsdlshahpur-wq/Algos-5.0",
   "license": "MIT",
   "keywords": [
     "claude-code",
