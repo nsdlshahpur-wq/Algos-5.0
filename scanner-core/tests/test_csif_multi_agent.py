@@ -22,11 +22,15 @@ class CSIFMultiAgentTests(unittest.TestCase):
         self.assertFalse(result["live_execution"])
         self.assertEqual(result["paper_opened_count"], 0)
 
-    def test_policy_rejects_unsafe_risk_values_by_construction(self):
+    def test_policy_rejects_unsafe_risk_values(self):
         policy = AgentPolicy()
         self.assertEqual(policy.risk_per_trade_pct, 0.5)
         self.assertEqual(policy.max_total_open_risk_pct, 1.0)
         self.assertEqual(policy.max_open_positions, 2)
+        with self.assertRaises(ValueError):
+            AgentPolicy(risk_per_trade_pct=1.5)
+        with self.assertRaises(ValueError):
+            AgentPolicy(max_open_positions=3)
 
     def test_visualizer_renders_zone_chart(self):
         signal = {
