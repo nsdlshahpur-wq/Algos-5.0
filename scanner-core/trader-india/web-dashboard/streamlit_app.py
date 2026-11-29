@@ -1,4 +1,4 @@
-"""Scanner 5.0 dashboard with optional DhanHQ broker panel."""
+"""Algos 5.0 dashboard with optional DhanHQ broker panel."""
 from __future__ import annotations
 import json
 from pathlib import Path
@@ -7,9 +7,9 @@ import pandas as pd
 import streamlit as st
 from dhan_broker import DhanAPIError, DhanClient, live_orders_enabled
 
-st.set_page_config(page_title="Scanner 5.0 | Market Dashboard", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Algos 5.0 | Market Dashboard", page_icon="📈", layout="wide")
 st.markdown("""<style>.block-container{padding-top:1.5rem;padding-bottom:2.5rem}[data-testid="stMetric"]{background:#f4f7fb;padding:14px 16px;border-radius:12px;border:1px solid #e4eaf3}</style>""", unsafe_allow_html=True)
-st.title("📈 Scanner 5.0")
+st.title("📈 Algos 5.0")
 st.caption("US · NSE · BSE · DhanHQ | Market research, broker data and user-confirmed order tickets")
 
 def records_from_json(raw: Any) -> list[dict[str, Any]]:
