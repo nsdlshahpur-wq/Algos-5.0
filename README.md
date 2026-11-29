@@ -1,4 +1,4 @@
-# Scanner 5.0
+# Algos 5.0
 
 A modular market research toolkit for US and Indian equities. The existing US Scanner is preserved. Independent NSE and BSE engines add daily and intraday screening, derivatives analysis from supplied exchange files, sector snapshots, paper portfolio tracking, backtesting, local alerts and an offline dashboard.
 
