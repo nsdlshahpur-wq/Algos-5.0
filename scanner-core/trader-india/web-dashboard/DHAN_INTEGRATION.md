@@ -1,11 +1,11 @@
 # DhanHQ Broker Integration
 
-Scanner 5.0 includes an optional DhanHQ v2 panel in the Streamlit dashboard.
+Algos 5.0 includes an optional DhanHQ v2 panel in the Streamlit dashboard.
 
 ## Connect
 1. Open Dhan Web → My Profile → Access DhanHQ APIs.
 2. Generate an Access Token (valid for 24 hours).
-3. In Scanner 5.0 → Dhan Broker Connect, enter Client ID and Access Token.
+3. In Algos 5.0 → Dhan Broker Connect, enter Client ID and Access Token.
 4. The app verifies the token through the Dhan profile endpoint. Credentials remain in the active Streamlit session and are not written to repository files.
 
 ## Live market data
