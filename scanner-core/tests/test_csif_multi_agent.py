@@ -42,7 +42,7 @@ class CSIFMultiAgentTests(unittest.TestCase):
             path = str(Path(folder) / "chart.html")
             render_chart_html(self.make_bars(), [signal], path)
             html = Path(path).read_text(encoding="utf-8")
-            self.assertIn("SUPPLY/DEMAND", html)
+            self.assertIn("Supply/Demand", html)
             self.assertIn("FVG", html)
             self.assertIn("DEMAND", html)
             self.assertIn("<svg", html)
