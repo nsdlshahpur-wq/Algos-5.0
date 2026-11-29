@@ -1,6 +1,6 @@
 # CSIF CRT-SMC-ICT Fusion Engine
 
-An isolated strategy module for Scanner 5.0's NSE/BSE engine. The existing US
+An isolated strategy module for Algos 5.0's NSE/BSE engine. The existing US
 scanner is untouched. Initial execution mode is paper-only.
 
 ## Final configuration
