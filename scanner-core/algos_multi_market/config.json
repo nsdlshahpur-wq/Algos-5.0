@@ -1,0 +1,10 @@
+{
+  "platform": "Algos 5.0",
+  "default_mode": "research",
+  "paper_trading": {"enabled_by_default": false, "require_explicit_user_selection": true, "separate_ledger_per_market": true},
+  "live_trading": {"enabled": false, "requires_manual_release": true, "requires_broker_and_exchange_entitlement_validation": true},
+  "risk_defaults": {"risk_per_trade_pct": 0.5, "hard_max_risk_per_trade_pct": 1.0, "max_open_positions": 2, "max_daily_loss_pct": 1.0, "minimum_reward_to_risk": 2.0},
+  "data_quality": {"require_timezone_aware_timestamps": true, "require_source_metadata": true, "reject_unknown_status_for_execution": true, "max_quote_age_seconds": 15, "allow_delayed_data_for_research": true, "allow_delayed_data_for_live_execution": false},
+  "market_registry": "registry.py",
+  "note": "Conservative starting defaults only; market-specific limits and broker/exchange rules must override them."
+}
