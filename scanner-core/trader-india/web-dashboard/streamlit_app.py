@@ -192,11 +192,11 @@ with fusion_tab:
     roster = agent_roster()
     left, right = st.columns(2)
     with left:
-        st.markdown("#### CSIF — 7 native agents")
+        st.markdown("#### CSIF - 7 native agents")
         st.write(" → ".join(roster["csif_agents"][i]["name"] for i in range(7)))
         st.caption("Scout → Cartographer → Hunter → Analyst → Guardian → Executioner → Chronicler")
     with right:
-        st.markdown("#### NSE Day Trader — 13 skills")
+        st.markdown("#### NSE Day Trader - 13 skills")
         st.write("Router + 12 specialist skills")
         st.caption("Market · Scanner · Flows · News · Analyst · Entry · Exit · Time Machine · Budget · Risk · Broker Ticket · Alerts")
     st.metric("Integrated components", roster["total"])
