@@ -1,6 +1,6 @@
 {
   "name": "scanner-core",
-  "description": "Algos 5.0 market analysis and Day Trading workflow: scan US, NSE and BSE markets, review catalysts, confirm entries, plan exits, simulate setups, size positions, enforce risk limits, monitor alerts and prepare user-confirmed broker tickets.",
+  "description": "Scanner 5.0 market analysis and Day Trading workflow: scan US, NSE and BSE markets, review catalysts, confirm entries, plan exits, simulate setups, size positions, enforce risk limits, monitor alerts and prepare user-confirmed broker tickets.",
   "version": "5.0.0",
   "author": {
     "name": "Jake Schincariol",
