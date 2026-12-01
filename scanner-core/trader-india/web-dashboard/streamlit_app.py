@@ -6,12 +6,14 @@ from typing import Any
 import csv
 import io
 import sys
+import shlex
 import pandas as pd
 import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from csif.engine import parse_bars
 from csif.agents import AgentPolicy, run_multi_agent_scan
 from csif.backtest import run_backtest
+from csif.agent_fusion import NSE_SKILLS, agent_roster, run_nse_skill
 from dhan_broker import DhanAPIError, DhanClient, live_orders_enabled
 
 st.set_page_config(page_title="Algos 5.0 | Market Dashboard", page_icon="📈", layout="wide")
@@ -42,7 +44,7 @@ def load_uploaded_file(upload):
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         return {}, f"{upload.name}: invalid JSON ({exc})"
 
-scanner_tab, csif_tab, broker_tab = st.tabs(["📊 Scanner Dashboard", "🧠 CSIF QUANT PILOT", "🔗 Dhan Broker Connect"])
+scanner_tab, csif_tab, fusion_tab, broker_tab = st.tabs(["📊 Scanner Dashboard", "🧠 CSIF QUANT PILOT", "🤖 20-Agent Command Center", "🔗 Dhan Broker Connect"])
 
 with scanner_tab:
     with st.sidebar:
@@ -182,6 +184,60 @@ with csif_tab:
     else:
         st.markdown("CSV columns: timestamp, open, high, low, close, volume. Timestamp timezone-aware होना चाहिए; उदाहरण: 2026-12-01T09:15:00+05:30.")
     st.caption("Live execution disabled · Research is default · Paper mode requires explicit opt-in · Gemini/LLM is not used to alter signals or Guardian decisions.")
+
+
+with fusion_tab:
+    st.subheader("20-Agent Command Center")
+    st.caption("7 native CSIF agents + 13 NSE Day Trader Skills · explicit invocation · no automatic live orders")
+    roster = agent_roster()
+    left, right = st.columns(2)
+    with left:
+        st.markdown("#### CSIF — 7 native agents")
+        st.write(" → ".join(roster["csif_agents"][i]["name"] for i in range(7)))
+        st.caption("Scout → Cartographer → Hunter → Analyst → Guardian → Executioner → Chronicler")
+    with right:
+        st.markdown("#### NSE Day Trader — 13 skills")
+        st.write("Router + 12 specialist skills")
+        st.caption("Market · Scanner · Flows · News · Analyst · Entry · Exit · Time Machine · Budget · Risk · Broker Ticket · Alerts")
+    st.metric("Integrated components", roster["total"])
+    st.dataframe(pd.DataFrame([
+        {"Component": a["name"], "Group": "CSIF", "Runtime": a["runtime"]}
+        for a in roster["csif_agents"]
+    ] + [
+        {"Component": a["name"], "Group": "NSE Day Trader", "Runtime": a["runtime"]}
+        for a in roster["day_trader_skills"]
+    ]), use_container_width=True, hide_index=True)
+
+    st.markdown("#### Run one NSE specialist")
+    skill_labels = {f'{item["name"]} · {item["id"]}': item["id"] for item in NSE_SKILLS}
+    chosen_label = st.selectbox("Select skill", list(skill_labels), key="fusion_skill")
+    chosen_id = skill_labels[chosen_label]
+    args_text = st.text_input(
+        "CLI arguments (optional)",
+        placeholder='उदाहरण: --ticker RELIANCE --session last',
+        key="fusion_args",
+        help="Arguments उसी चुने हुए skill के upstream CLI के अनुसार दें। खाली छोड़ने पर कोई argument नहीं जाएगा।"
+    )
+    st.caption("यह NSE skill pack के deterministic Python CLI को चलाता है। Router केवल workflow guidance देता है। Risk skill का PASS/BLOCK जाँचे बिना manual broker ticket न बनाएँ।")
+    if st.button("Run selected skill", type="primary", key="fusion_run"):
+        try:
+            result = run_nse_skill(chosen_id, shlex.split(args_text))
+            st.session_state["fusion_last_result"] = result
+        except Exception as exc:
+            st.error(f"Skill run failed: {exc}")
+    if "fusion_last_result" in st.session_state:
+        result = st.session_state["fusion_last_result"]
+        if result["returncode"] == 0:
+            st.success(f'{result["skill_id"]} completed (exit 0).')
+        else:
+            st.warning(f'{result["skill_id"]} returned exit code {result["returncode"]}.')
+        if result.get("command"):
+            st.code(" ".join(result["command"]), language="bash")
+        if result.get("stdout"):
+            st.text_area("Skill output", result["stdout"], height=260, key="fusion_stdout")
+        if result.get("stderr"):
+            st.text_area("Warnings / errors", result["stderr"], height=160, key="fusion_stderr")
+    st.info("यह integration skills को एक ही command center से उपलब्ध कराता है; यह 20 स्वतंत्र autonomous AI agents को एक साथ चलाने का दावा नहीं करता। NSE skill pack की state अलग local folder में रखी जाती है। कोई broker order इस tab से submit नहीं होता।")
 
 with broker_tab:
     st.subheader("DhanHQ Broker Connect")
