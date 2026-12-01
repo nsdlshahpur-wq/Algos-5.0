@@ -3,8 +3,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+import csv
+import io
+import sys
 import pandas as pd
 import streamlit as st
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from csif.engine import parse_bars
+from csif.agents import AgentPolicy, run_multi_agent_scan
+from csif.backtest import run_backtest
 from dhan_broker import DhanAPIError, DhanClient, live_orders_enabled
 
 st.set_page_config(page_title="Algos 5.0 | Market Dashboard", page_icon="📈", layout="wide")
@@ -35,7 +42,7 @@ def load_uploaded_file(upload):
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         return {}, f"{upload.name}: invalid JSON ({exc})"
 
-scanner_tab, broker_tab = st.tabs(["📊 Scanner Dashboard", "🔗 Dhan Broker Connect"])
+scanner_tab, csif_tab, broker_tab = st.tabs(["📊 Scanner Dashboard", "🧠 CSIF QUANT PILOT", "🔗 Dhan Broker Connect"])
 
 with scanner_tab:
     with st.sidebar:
@@ -84,6 +91,97 @@ with scanner_tab:
                     st.dataframe(pd.json_normalize(section["rows"], sep="."), use_container_width=True, hide_index=True)
                 else: st.info("Valid JSON file, but no tabular records were found.")
     st.caption("Scanner signals are research outputs, not guaranteed recommendations. Verify symbol, Security ID, price, quantity and risk before any trade.")
+
+
+with csif_tab:
+    st.subheader("CSIF QUANT PILOT")
+    st.caption("CRT + SMC + ICT Fusion · Scout → Cartographer → Hunter → Analyst → Guardian → Executioner → Chronicler")
+    st.info("यह mode फिलहाल NSE/BSE के timestamped 5-minute OHLCV CSV पर Research Scan, Historical Backtest और स्पष्ट अनुमति पर local Paper Trading चलाता है। यह live broker order नहीं भेजता।")
+
+    csv_file = st.file_uploader("5-minute OHLCV CSV अपलोड करें", type=["csv"], key="csif_ohlcv")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        csif_symbol = st.text_input("Symbol", value="RELIANCE", key="csif_symbol").strip().upper()
+        csif_exchange = st.selectbox("Exchange", ["NSE", "BSE"], key="csif_exchange")
+    with c2:
+        csif_mode_label = st.selectbox("Strategy timeframe", ["Both", "Intraday", "Swing"], key="csif_mode")
+        csif_action = st.selectbox("Action", ["Research Scan", "Backtest"], key="csif_action")
+    with c3:
+        csif_capital = st.number_input("Capital (₹)", min_value=1000.0, value=100000.0, step=5000.0, key="csif_capital")
+        csif_risk = st.number_input("Risk per trade (%)", min_value=0.1, max_value=1.0, value=0.5, step=0.1, key="csif_risk")
+
+    csif_paper = False
+    daily_pnl = 0.0
+    fee_bps = 5.0
+    slippage_bps = 5.0
+    if csif_action == "Research Scan":
+        csif_paper = st.checkbox("मैं स्पष्ट रूप से local PAPER-ONLY position खोलने की अनुमति देता/देती हूँ", value=False, key="csif_paper_enable")
+        if csif_paper:
+            st.warning("केवल local JSON paper ledger में entry बनेगी। Dhan या किसी broker को order नहीं भेजा जाएगा।")
+            daily_pnl = st.number_input("आज का पहले से realized P&L (₹)", value=0.0, step=100.0, key="csif_daily_pnl")
+    else:
+        fee_bps = st.number_input("Estimated fees (bps per side)", min_value=0.0, value=5.0, step=1.0, key="csif_fee")
+        slippage_bps = st.number_input("Estimated slippage (bps per side)", min_value=0.0, value=5.0, step=1.0, key="csif_slippage")
+
+    if csv_file is not None:
+        try:
+            decoded = csv_file.getvalue().decode("utf-8-sig")
+            csif_bars = parse_bars(csv.DictReader(io.StringIO(decoded)))
+            if any(bar.timestamp.tzinfo is None or bar.timestamp.utcoffset() is None for bar in csif_bars):
+                raise ValueError("हर timestamp में timezone offset होना चाहिए, जैसे +05:30")
+            if len(csif_bars) < 60:
+                raise ValueError("कम-से-कम 60 valid 5-minute bars आवश्यक हैं")
+            st.caption(f"Validated bars: {len(csif_bars):,} · First: {csif_bars[0].timestamp.isoformat()} · Latest: {csif_bars[-1].timestamp.isoformat()}")
+            if csif_action == "Backtest" and len(csif_bars) < 700:
+                st.warning("Backtest के लिए कम-से-कम 700 bars आवश्यक हैं; अधिक history upload करें।")
+            run_csif = st.button("Run CSIF " + ("Backtest" if csif_action == "Backtest" else "Scan"), type="primary", key="csif_run")
+            if run_csif:
+                selected_modes = ("intraday", "swing") if csif_mode_label == "Both" else (("intraday",) if csif_mode_label == "Intraday" else ("swing",))
+                if csif_action == "Backtest":
+                    report = run_backtest(csif_bars, csif_symbol, csif_exchange,
+                        initial_capital=csif_capital, risk_pct=csif_risk,
+                        fee_bps=fee_bps, slippage_bps=slippage_bps, modes=selected_modes)
+                    st.session_state["csif_last_report"] = report
+                    st.success("Backtest completed. Results are historical simulation only.")
+                    m1, m2, m3, m4 = st.columns(4)
+                    m1.metric("Net P&L", f"₹{report['net_pnl']:,.2f}")
+                    m2.metric("Trades", report["trade_count"])
+                    m3.metric("Win rate", f"{report['win_rate_pct']:.2f}%")
+                    m4.metric("Max drawdown", f"{report['max_drawdown_pct']:.2f}%")
+                    if report.get("trades"):
+                        st.dataframe(pd.DataFrame(report["trades"]), use_container_width=True, hide_index=True)
+                    st.caption("यह result भविष्य के returns का प्रमाण नहीं है। Fees, slippage और data quality की assumptions रिपोर्ट में देखें।")
+                else:
+                    ledger_path = str(Path(__file__).resolve().parent / "data" / "csif-quant-pilot-paper-ledger.json")
+                    report = run_multi_agent_scan(csif_bars, csif_symbol, csif_exchange, selected_modes,
+                        policy=AgentPolicy(risk_per_trade_pct=csif_risk),
+                        capital=csif_capital, daily_realized_pnl=daily_pnl,
+                        execute_paper=csif_paper, paper_ledger=ledger_path)
+                    st.session_state["csif_last_report"] = report
+                    m1, m2, m3 = st.columns(3)
+                    m1.metric("Candidates", report["candidate_count"])
+                    m2.metric("Guardian approved", report["approved_count"])
+                    m3.metric("Paper positions opened", report["paper_opened_count"])
+                    if report["results"]:
+                        for index, item in enumerate(report["results"], start=1):
+                            signal = item["signal"]
+                            with st.expander(f"{signal['direction']} · {signal['symbol']} · Score {signal['score']}/100 · {signal['mode']}", expanded=True):
+                                st.json(signal)
+                                st.write("Guardian:", "APPROVED" if item["approved"] else "VETO")
+                                if item["veto_reasons"]:
+                                    st.warning("; ".join(item["veto_reasons"]))
+                                st.dataframe(pd.DataFrame(item["agents"]), use_container_width=True, hide_index=True)
+                    else:
+                        st.info("इस डेटा और configuration पर कोई qualified CSIF setup नहीं मिला।")
+            if "csif_last_report" in st.session_state:
+                st.download_button("Download latest CSIF report (JSON)",
+                    data=json.dumps(st.session_state["csif_last_report"], indent=2, default=str),
+                    file_name="csif-quant-pilot-report.json", mime="application/json", key="csif_download")
+        except Exception as exc:
+            st.error(f"CSIF input/run error: {exc}")
+    else:
+        st.markdown("CSV columns: timestamp, open, high, low, close, volume. Timestamp timezone-aware होना चाहिए; उदाहरण: 2026-12-01T09:15:00+05:30.")
+    st.caption("Live execution disabled · Research is default · Paper mode requires explicit opt-in · Gemini/LLM is not used to alter signals or Guardian decisions.")
 
 with broker_tab:
     st.subheader("DhanHQ Broker Connect")
