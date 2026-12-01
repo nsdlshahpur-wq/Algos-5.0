@@ -6,12 +6,17 @@ existing APEX mode, dashboard, strategy settings, or execution path.
 
 ## Integration status
 
-- GitHub-side adapter contract: prepared.
-- Google AI Studio UI wiring: pending access to the APEX app source/project.
+- GitHub-side adapter contract: included in this repository.
+- Algos 5.0 Streamlit dashboard: a separate `CSIF QUANT PILOT` tab is implemented for CSV-based research scans, historical backtests and explicit local paper-only execution.
+- Google AI Studio APEX UI wiring: still pending access to the actual APEX app source/project; the preview URL alone is not enough to edit that host application.
 - Market-data provider: supplied by the host app; this module does not invent prices.
 - Execution: PAPER ONLY. No broker credentials, broker calls, or live-order endpoint.
 - Strategy authority: CSIF engine owns signal, entry, stop, target and score.
   Gemini may explain/annotate a signal but must not rewrite these fields.
+
+## Algos 5.0 dashboard mode
+
+Open the Algos 5.0 dashboard and select the `CSIF QUANT PILOT` tab. Upload a timezone-aware 5-minute OHLCV CSV with `timestamp, open, high, low, close, volume` columns, select NSE/BSE and Intraday/Swing/Both, then run Research Scan or Backtest. Backtests require at least 700 bars. Paper opening is a separate explicit checkbox and writes only to a local CSIF JSON ledger; no broker order is transmitted. The dashboard integration is a CSV/research workflow, not a live market-data connector.
 
 ## Required host-app behavior
 
