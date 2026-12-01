@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-import pandas as pd
 
 try:
     import yfinance as yf
@@ -55,6 +54,10 @@ def fetch_ohlcv(config: YahooFetchConfig, *, auto_adjust: bool = False) -> pd.Da
     """Fetch and normalize OHLCV; index is timezone-aware and sorted ascending."""
     if yf is None:
         raise YahooDataError("Install yfinance to use Yahoo Finance: pip install yfinance")
+    try:
+        import pandas as pd
+    except ImportError as exc:
+        raise YahooDataError("Install pandas to normalize Yahoo Finance data: pip install pandas") from exc
     if config.interval not in ALLOWED_INTERVALS:
         raise ValueError(f"Unsupported interval: {config.interval}")
     ticker = yahoo_ticker(config.symbol, config.exchange)
